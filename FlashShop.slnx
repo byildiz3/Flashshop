@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="docker-compose.yml" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/FlashShop.Api/FlashShop.Api.csproj" Id="2ee31a19-04db-4ab9-8f7c-ebb884570c7b" />
+    <Project Path="src/FlashShop.Application/FlashShop.Application.csproj" />
+    <Project Path="src/FlashShop.Domain/FlashShop.Domain.csproj" />
+    <Project Path="src/FlashShop.Infrastructure/FlashShop.Infrastructure.csproj" />
+  </Folder>
+</Solution>

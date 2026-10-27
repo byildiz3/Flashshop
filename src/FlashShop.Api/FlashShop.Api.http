@@ -1,0 +1,12 @@
+@FlashShop.Api_HostAddress = http://localhost:5130
+@baseUrl = http://localhost:5130
+GET {{baseUrl}}/api/products/42
+###
+GET {{baseUrl}}/api/products?page=1&pageSize=5
+###
+GET {{baseUrl}}/api/products?categoryId=3&page=2
+###
+GET {{FlashShop.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

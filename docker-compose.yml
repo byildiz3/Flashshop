@@ -1,0 +1,51 @@
+name: flashshop
+
+services:
+  postgres:
+    image: postgres:17
+    container_name: flashshop-postgres
+    environment: 
+      POSTGRES_USER: flashshop
+      POSTGRES_PASSWORD: flashshop123
+      POSTGRES_DB: flashshop
+    ports:
+    - "5433:5432"
+    volumes:
+    - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U flashshop -d flashshop"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:8
+    container_name: flashshop-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redisinsight:
+    image: redis/redisinsight:latest
+    container_name: flashshop-redisinsight
+    ports:
+      - "5540:5540" 
+    volumes:
+      - redisinsight-data:/data
+    depends_on:
+      redis:
+        condition: service_healthy
+
+
+
+volumes:
+    postgres-data:
+    redis-data:
+    redisinsight-data:
+ 

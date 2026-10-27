@@ -1,0 +1,80 @@
+﻿using Bogus;
+using FlashShop.Application.Common.Interfaces;
+using FlashShop.Domain.Catalog;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Text;
+
+namespace FlashShop.Infrastructure.Persistence
+{
+    public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options), IAppDbContext
+    {
+        public DbSet<Product> Products => Set<Product>();
+
+        public DbSet<Category> Categories => Set<Category>();
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity<Category>(e =>
+            {
+                e.Property(c => c.Name).HasMaxLength(100).IsRequired();
+                e.HasIndex(c => c.Name).IsUnique();
+            });
+
+            modelBuilder.Entity<Product>(e =>
+            {
+                e.Property(p => p.Name).HasMaxLength(200).IsRequired();
+                e.Property(p => p.Description).HasMaxLength(1000);
+                e.Property(p => p.Price).HasPrecision(18, 2);
+            });
+            base.OnModelCreating(modelBuilder);
+        }
+    }
+
+    public static class DataSeeder
+    {
+        private const int ProductCount = 100_000;
+        private const int BatchSize = 5_000;
+
+        public static async Task SeedAsync(AppDbContext db,ILogger logger)
+        {
+            if (await db.Categories.AnyAsync()) return;
+
+            var sw = Stopwatch.StartNew();
+
+            string[] names = ["Elektronik", "Bilgisayar", "Telefon", "Ev & Yaşam", "Mutfak", "Spor", "Kitap", "Oyuncak", "Kozmetik", "Moda"];
+
+            var categories = names.Select(n=> new Category { Name = n }).ToList();
+            db.Categories.AddRange(categories);
+            await db.SaveChangesAsync();
+
+            var categoryIds=categories.Select(c=>c.Id).ToArray();
+
+            Randomizer.Seed = new Random(42);
+
+            var faker = new Faker<Product>("tr")
+                .RuleFor(p => p.Name, f => f.Commerce.ProductName())
+                .RuleFor(p => p.Description, f => f.Commerce.ProductDescription())
+                .RuleFor(p => p.Price, f => Math.Round(f.Random.Decimal(50, 50_000), 2))
+                .RuleFor(p => p.Stock, f => f.Random.Int(0, 500))
+                .RuleFor(p => p.CreatedAt, f => f.Date.Past(2).ToUniversalTime())
+                .RuleFor(p => p.CategoryId, f => f.PickRandom(categoryIds));
+
+            db.ChangeTracker.AutoDetectChangesEnabled = false;
+
+            for (int i = 0; i < ProductCount; i += BatchSize)
+            {
+                db.Products.AddRange(faker.Generate(BatchSize));
+                await db.SaveChangesAsync();
+                db.ChangeTracker.Clear();
+                logger.LogInformation("Seed: {Count}/{Total}", i + BatchSize, ProductCount);
+            }
+
+            db.ChangeTracker.AutoDetectChangesEnabled = true;
+            logger.LogInformation("Seed tamamlandı: {Elapsed} ms", sw.ElapsedMilliseconds);
+        }
+    }
+}
