@@ -1,3 +1,4 @@
+using FlashShop.Api.Middleware;
 using FlashShop.Application;
 using FlashShop.Infrastructure;
 
@@ -16,9 +17,11 @@ builder.Services.AddCors(options =>
     options.AddPolicy("Frontend", policy =>
         policy.WithOrigins("http://localhost:5173")
               .AllowAnyHeader()
-              .AllowAnyMethod());
+              .AllowAnyMethod()
+              .WithExposedHeaders("Server-Timing"));
 });
 var app = builder.Build();
+app.UseMiddleware<RequestTimingMiddleware>();
 app.UseCors("Frontend");
 
 // Configure the HTTP request pipeline.
@@ -26,6 +29,7 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
     await app.Services.InitializeDatabaseAsync();
+    await app.Services.VerifyRedisAsync();
 
 }
 
