@@ -1,4 +1,5 @@
-﻿using FlashShop.Application.Common.Messaging;
+﻿using FlashShop.Application.Common.Caching;
+using FlashShop.Application.Common.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
@@ -12,6 +13,7 @@ namespace FlashShop.Application
         public static IServiceCollection AddApplication(this IServiceCollection services)
         {
             services.AddScoped<IDispatcher, Dispatcher>();
+            services.AddScoped(typeof(IPipelineBehavior<,>), typeof(CachingBehavior<,>));
             var handlers = typeof(DependencyInjection).Assembly
                 .GetTypes()
                 .Where(t => t is { IsAbstract: false, IsInterface: false })
