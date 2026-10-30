@@ -2,7 +2,7 @@
 @baseUrl = http://localhost:5130
 GET {{baseUrl}}/api/products/42
 ###
-GET {{baseUrl}}/api/products?page=1&pageSize=20
+GET {{baseUrl}}/api/products?page=2&pageSize=20
 ###
 GET {{baseUrl}}/api/products?page=4000&pageSize=20
 ###
