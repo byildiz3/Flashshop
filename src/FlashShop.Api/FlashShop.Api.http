@@ -14,3 +14,6 @@ GET {{FlashShop.Api_HostAddress}}/weatherforecast/
 Accept: application/json
 
 ###
+PUT {{FlashShop.Api_HostAddress}}/api/products/42/price
+Content-Type: application/json
+{"newPrice":666}

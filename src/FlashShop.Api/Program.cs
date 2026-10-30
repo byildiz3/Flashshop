@@ -1,3 +1,4 @@
+using FlashShop.Api.ExceptionHandling;
 using FlashShop.Api.Middleware;
 using FlashShop.Application;
 using FlashShop.Infrastructure;
@@ -11,6 +12,8 @@ builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 builder.Services.AddApplication();
 builder.Services.AddInfrastracture(builder.Configuration);
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<DomainExceptionHandler>();
 const string FrontendCorsPolicy = "Frontend";
 builder.Services.AddCors(options =>
 {
@@ -22,6 +25,7 @@ builder.Services.AddCors(options =>
 });
 var app = builder.Build();
 app.UseMiddleware<RequestTimingMiddleware>();
+app.UseExceptionHandler();
 app.UseCors("Frontend");
 
 // Configure the HTTP request pipeline.

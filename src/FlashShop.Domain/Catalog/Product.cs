@@ -1,4 +1,6 @@
-﻿namespace FlashShop.Domain.Catalog
+﻿using FlashShop.Domain.Common;
+
+namespace FlashShop.Domain.Catalog
 {
     public class Product
     {
@@ -10,6 +12,14 @@
         public DateTime CreatedAt { get; set; }
         public int CategoryId { get; set; }
         public Category Category { get; set; } = null;
+
+        public void ChangePrice(decimal newPrice)
+        {
+            if (newPrice <= 0)
+                throw new DomainException("Fiyat sıfırdan büyük olmalı..");
+
+            Price=newPrice;
+        }
 
     }
 }

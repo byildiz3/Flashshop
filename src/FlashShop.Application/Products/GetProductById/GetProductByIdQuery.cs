@@ -8,8 +8,10 @@ namespace FlashShop.Application.Products.GetProductById
 {
     public sealed record GetProductByIdQuery(int Id) : ICacheableQuery<ProductDto?>
     { 
-        public string CacheKey => $"product:detail:{Id}";
+        public string CacheKey => ProductCacheKeys.Detail(Id);
 
         public TimeSpan Expiration => TimeSpan.FromMinutes(10);
+
+        public string? CacheGroup => null;
     }
 }

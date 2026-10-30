@@ -25,6 +25,33 @@ namespace FlashShop.Infrastructure.Caching
             }
         }
 
+        public async Task<long> GetVersionAsync(string group)
+        {
+            try
+            {
+                var value = await redis.GetDatabase().StringGetAsync($"{group}:version");
+                return value.TryParse(out long version) ? version : 0;
+            }
+            catch (Exception ex) when (ex is RedisException or RedisTimeoutException)
+            {
+                logger.LogWarning(ex, "Cache versiyonu okunamadı. Group: {Group}", group);
+                return 0;
+            }
+        }
+
+        public async Task<long> IncrementVersionAsync(string group)
+        {
+            try
+            {
+                return await redis.GetDatabase().StringIncrementAsync($"{group}:version");
+            }
+            catch (Exception ex) when (ex is RedisException or RedisTimeoutException)
+            {
+                logger.LogWarning(ex, "Cache versiyonu arttırılamadı. Group: {Group}", group);
+                return 0;
+            }
+        }
+
         public async Task RemoveAsync(string key)
         {
             try

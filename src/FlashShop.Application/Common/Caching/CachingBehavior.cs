@@ -14,24 +14,35 @@ namespace FlashShop.Application.Common.Caching
             if (request is not ICacheableQuery<TResponse> cacheable)
                 return await next();
 
-            var cached = await cache.GetAsync<TResponse>(cacheable.CacheKey);
+            var key = await BuildKeyAsync(cacheable);
+
+            var cached = await cache.GetAsync<TResponse>(key);
             if (cached is not null)
             {
-                logger.LogInformation("-> Cache HIT: {key} (handle çağrılmadı)", cacheable.CacheKey);
+                logger.LogInformation("-> Cache HIT: {key} (handle çağrılmadı)", key);
                 return cached;
 
             }
-            logger.LogInformation("-> Cache MISS: {key} (handle çağrıldı)", cacheable.CacheKey);
+            logger.LogInformation("-> Cache MISS: {key} (handle çağrıldı)", key);
 
             var response = await next();
             if (response is not null)
-            { 
-                await cache.SetAsync(cacheable.CacheKey, response, cacheable.Expiration);
-                logger.LogInformation("-> Cache oluşturuldu: {key}", cacheable.CacheKey);
+            {
+                await cache.SetAsync(key, response, cacheable.Expiration);
+                logger.LogInformation("-> Cache oluşturuldu: {key}", key);
 
             }
 
             return response;
+        }
+
+        private async Task<string> BuildKeyAsync(ICacheableQuery<TResponse> cacheable)
+        {
+            if (cacheable.CacheGroup is null)
+                return cacheable.CacheKey;
+
+            var version = await cache.GetVersionAsync(cacheable.CacheGroup);
+            return $"{cacheable.CacheGroup}:v{version}:{cacheable.CacheKey}";
         }
     }
 }

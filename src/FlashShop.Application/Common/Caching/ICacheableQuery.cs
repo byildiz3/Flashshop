@@ -9,5 +9,6 @@ namespace FlashShop.Application.Common.Caching
     {
         string CacheKey { get; }
         TimeSpan Expiration { get; }
+        string? CacheGroup { get; }
     }
 }

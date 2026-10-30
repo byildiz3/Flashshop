@@ -1,7 +1,8 @@
 ﻿using FlashShop.Application.Common.Messaging;
 using FlashShop.Application.Products;
 using FlashShop.Application.Products.GetProductById;
-using FlashShop.Application.Products.GetProducts; 
+using FlashShop.Application.Products.GetProducts;
+using FlashShop.Application.Products.UpdateProductPrice;
 using Microsoft.AspNetCore.Mvc; 
 
 namespace FlashShop.Api.Controllers
@@ -10,6 +11,8 @@ namespace FlashShop.Api.Controllers
     [ApiController]
     public class ProductsController(IDispatcher dispatcher) : ControllerBase
     {
+        public sealed record UpdatePriceRequest(decimal NewPrice);
+
         [HttpGet]
         public async Task<ActionResult<List<ProductDto>>> GetAll([FromQuery] int? categoryId, [FromQuery] int page = 1, [FromQuery] int pageSize = 20,CancellationToken cancellationToken=default)
         {
@@ -25,5 +28,12 @@ namespace FlashShop.Api.Controllers
             return product is null ? NotFound() : Ok(product);
 
         }
+        [HttpPut("{id:int}/price")]
+        public async Task<IActionResult> UpdatePrice(int id,UpdatePriceRequest body,CancellationToken cancellationToken)
+        {
+            var updated = await dispatcher.Send(new UpdateProductPriceCommand(id, body.NewPrice), cancellationToken);
+            return updated ? NoContent() : NotFound();
+        }
+
     }
 }

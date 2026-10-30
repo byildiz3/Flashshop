@@ -10,8 +10,8 @@ namespace FlashShop.Application.Products.GetProducts
     {
         public int NormalizedPage => Math.Max(Page, 1);
         public int NormalizedPageSize => Math.Clamp(PageSize, 1, 100);
-
-        public string CacheKey => $"pruducts:list:cat={CategoryId?.ToString() ?? "all"}:page={NormalizedPage}:size={NormalizedPageSize}";
+        public string CacheGroup => ProductCacheKeys.ListGroup;
+        public string CacheKey => $"cat={CategoryId?.ToString() ?? "all"}:page={NormalizedPage}:size={NormalizedPageSize}";
 
         public TimeSpan Expiration => TimeSpan.FromMinutes(5);
     }
