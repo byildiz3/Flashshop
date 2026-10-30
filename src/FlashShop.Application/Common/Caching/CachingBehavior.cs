@@ -16,24 +16,11 @@ namespace FlashShop.Application.Common.Caching
 
             var key = await BuildKeyAsync(cacheable);
 
-            var cached = await cache.GetAsync<TResponse>(key);
-            if (cached is not null)
+            return await cache.GetOrCreateAsync(key, async _ =>
             {
-                logger.LogInformation("-> Cache HIT: {key} (handle çağrılmadı)", key);
-                return cached;
-
-            }
-            logger.LogInformation("-> Cache MISS: {key} (handle çağrıldı)", key);
-
-            var response = await next();
-            if (response is not null)
-            {
-                await cache.SetAsync(key, response, cacheable.Expiration);
-                logger.LogInformation("-> Cache oluşturuldu: {key}", key);
-
-            }
-
-            return response;
+                logger.LogInformation("=> Cache MISS: {Key} (handler'a gönderiliyor)", key);
+                return await next();
+            },cacheable.Expiration,cancellationToken);
         }
 
         private async Task<string> BuildKeyAsync(ICacheableQuery<TResponse> cacheable)

@@ -10,10 +10,12 @@ namespace FlashShop.Application.Products.GetProducts
 {
     internal sealed class GetProductsQueryHandler(IAppDbContext db, ILogger<GetProductsQueryHandler> logger) : IRequestHandler<GetProductsQuery, List<ProductDto>>
     {
-        private static readonly TimeSpan CacheTtl = TimeSpan.FromMinutes(5);
+        private static int _executionCount;
+
         public async Task<List<ProductDto>> Handle(GetProductsQuery request, CancellationToken cancellationToken)
         {
-            logger.LogInformation("-> GetProductsQueryHandler: veritabanından getiriliyor");
+            var count = Interlocked.Increment(ref _executionCount);
+            logger.LogInformation("-> GetProductsQueryHandler: veritabanından getiriliyor (toplam çalışma): {Count}",count);
 
             var query = db.Products.AsNoTracking();
             if (request.CategoryId is not null)

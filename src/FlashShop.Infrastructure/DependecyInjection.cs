@@ -2,6 +2,7 @@
 using FlashShop.Infrastructure.Caching;
 using FlashShop.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -19,8 +20,22 @@ namespace FlashShop.Infrastructure
             services.AddDbContext<AppDbContext>(options => options.UseNpgsql(configuration.GetConnectionString("Postgres")));
 
             services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
-            services.AddSingleton<IConnectionMultiplexer>(_ =>
-                ConnectionMultiplexer.Connect(configuration.GetConnectionString("Redis")!));
+            var redisConnection = ConnectionMultiplexer.Connect(configuration.GetConnectionString("Redis"));
+            services.AddSingleton<IConnectionMultiplexer>(redisConnection);
+            services.AddStackExchangeRedisCache(options =>
+            {
+                options.ConnectionMultiplexerFactory = () => Task.FromResult<IConnectionMultiplexer>(redisConnection);
+            });
+
+            services.AddHybridCache(options =>
+            {
+                options.DefaultEntryOptions = new HybridCacheEntryOptions
+                {
+                    Expiration = TimeSpan.FromMinutes(5),
+                    LocalCacheExpiration = TimeSpan.FromSeconds(30)
+                };
+            });
+
             services.AddSingleton<ICacheService, RedisCacheService>();
             return services;
         }

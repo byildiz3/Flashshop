@@ -1,4 +1,5 @@
 ﻿using FlashShop.Application.Common.Interfaces;
+using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Logging;
 using StackExchange.Redis;
 using System;
@@ -8,21 +9,20 @@ using System.Text.Json;
 
 namespace FlashShop.Infrastructure.Caching
 {
-    internal sealed class RedisCacheService(IConnectionMultiplexer redis, ILogger<RedisCacheService> logger) : ICacheService
+    internal sealed class RedisCacheService(IConnectionMultiplexer redis, HybridCache hybridCache, ILogger<RedisCacheService> logger) : ICacheService
     {
-        private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
-        public async Task<T?> GetAsync<T>(string key)
+        private static readonly TimeSpan MaxLocalExpiration = TimeSpan.FromSeconds(30);
+       
+
+        public async Task<T> GetOrCreateAsync<T>(string key, Func<CancellationToken, Task<T>> factory, TimeSpan expiration, CancellationToken cancellationToken = default)
         {
-            try
+            var options = new HybridCacheEntryOptions
             {
-                var value = await redis.GetDatabase().StringGetAsync(key);
-                return value.IsNullOrEmpty ? default : JsonSerializer.Deserialize<T>(value.ToString(), JsonOptions);
-            }
-            catch (Exception ex) when (ex is RedisException or RedisTimeoutException)
-            {
-                logger.LogWarning(ex, "Cache okuma hatası. Key: {Key}", key);
-                return default;
-            }
+                Expiration = expiration,
+                LocalCacheExpiration = expiration < MaxLocalExpiration ? expiration : MaxLocalExpiration
+            };
+
+            return await hybridCache.GetOrCreateAsync(key, async ct => await factory(ct), options, cancellationToken: cancellationToken);
         }
 
         public async Task<long> GetVersionAsync(string group)
@@ -56,7 +56,7 @@ namespace FlashShop.Infrastructure.Caching
         {
             try
             {
-                await redis.GetDatabase().KeyDeleteAsync(key);
+                await hybridCache.RemoveAsync(key);
             }
             catch (Exception ex) when (ex is RedisException or RedisTimeoutException)
             {
@@ -64,17 +64,6 @@ namespace FlashShop.Infrastructure.Caching
             }
         }
 
-        public async Task SetAsync<T>(string key, T value, TimeSpan ttl)
-        {
-            try
-            {
-                var json = JsonSerializer.Serialize(value, JsonOptions);
-                await redis.GetDatabase().StringSetAsync(key, json, expiry: ttl);
-            }
-            catch (Exception ex) when (ex is RedisException or RedisTimeoutException)
-            {
-                logger.LogWarning(ex, "Cache yazma hatası. Key: {Key}", key);
-            }
-        }
+       
     }
 }
