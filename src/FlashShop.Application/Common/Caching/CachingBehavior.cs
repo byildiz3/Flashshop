@@ -1,18 +1,17 @@
-﻿using FlashShop.Application.Common.Interfaces;
-using FlashShop.Application.Common.Messaging;
+﻿using FlashShop.Application.Common.Interfaces; 
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Text;
-
+using MediatR;
 namespace FlashShop.Application.Common.Caching
 {
-    internal sealed class CachingBehavior<TRequest, TResponse>(ICacheService cache,CacheContext cacheContext ,ILogger<CachingBehavior<TRequest, TResponse>> logger) : IPipelineBehavior<TRequest, TResponse> where TRequest : IRequest<TResponse>
+    internal sealed class CachingBehavior<TRequest, TResponse>(ICacheService cache, CacheContext cacheContext, ILogger<CachingBehavior<TRequest, TResponse>> logger) : IPipelineBehavior<TRequest, TResponse> where TRequest : notnull
     {
         public async Task<TResponse> Handle(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
         {
             if (request is not ICacheableQuery<TResponse> cacheable)
-                return await next();
+                return await next(cancellationToken);
 
             var key = await BuildKeyAsync(cacheable);
             cacheContext.Result = CacheResult.Hit;
@@ -20,7 +19,7 @@ namespace FlashShop.Application.Common.Caching
             {
                 cacheContext.Result = CacheResult.Miss;
                 logger.LogInformation("=> Cache MISS: {Key} (handler'a gönderiliyor)", key);
-                return await next();
+                return await next(cancellationToken);
             },cacheable.Expiration,cancellationToken);
         }
 

@@ -3,6 +3,7 @@ using FlashShop.Application.Common.Messaging;
 using System;
 using System.Collections.Generic;
 using System.Text;
+using MediatR;
 
 namespace FlashShop.Application.Products.UpdateProductPrice
 {

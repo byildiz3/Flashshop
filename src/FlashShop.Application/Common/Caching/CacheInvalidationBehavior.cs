@@ -1,17 +1,16 @@
-﻿using FlashShop.Application.Common.Interfaces;
-using FlashShop.Application.Common.Messaging;
+﻿using FlashShop.Application.Common.Interfaces; 
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Text;
-
+using MediatR;
 namespace FlashShop.Application.Common.Caching
 {
-    public class CacheInvalidationBehavior<TRequest, TResponse>(ICacheService cache, ILogger<CacheInvalidationBehavior<TRequest, TResponse>> logger) : IPipelineBehavior<TRequest, TResponse> where TRequest : IRequest<TResponse>
+    public class CacheInvalidationBehavior<TRequest, TResponse>(ICacheService cache, ILogger<CacheInvalidationBehavior<TRequest, TResponse>> logger) : IPipelineBehavior<TRequest, TResponse> where TRequest : notnull
     {
         public async Task<TResponse> Handle(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
         {
-            var response = await next();
+            var response = await next(cancellationToken);
 
             if (request is ICacheInvalidatingCommand<TResponse> command)
             {

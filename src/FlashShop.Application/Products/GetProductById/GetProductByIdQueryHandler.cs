@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Text;
-
+using MediatR;
 namespace FlashShop.Application.Products.GetProductById
 {
     internal sealed class GetProductByIdQueryHandler(IAppDbContext db,ILogger<GetProductByIdQueryHandler> logger) : IRequestHandler<GetProductByIdQuery, ProductDto?>
