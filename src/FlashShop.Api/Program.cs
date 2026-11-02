@@ -21,10 +21,11 @@ builder.Services.AddCors(options =>
         policy.WithOrigins("http://localhost:5173")
               .AllowAnyHeader()
               .AllowAnyMethod()
-              .WithExposedHeaders("Server-Timing"));
+              .WithExposedHeaders("Server-Timing", "X-Cache"));
 });
 var app = builder.Build();
 app.UseMiddleware<RequestTimingMiddleware>();
+app.UseMiddleware<CacheStatusMiddleware>();
 app.UseExceptionHandler();
 app.UseCors("Frontend");
 

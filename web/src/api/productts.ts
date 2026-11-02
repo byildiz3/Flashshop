@@ -1,14 +1,16 @@
 import type { ProductDto } from "../types/product";
+import { request } from "./http";
+ 
 
-const API_BASE_URL= 'https://localhost:7021'
-
-export async function getProducts(page=1,pageSize=20): Promise<ProductDto[]> {
-    const response =await fetch(`${API_BASE_URL}/api/products?page=${page}&pageSize=${pageSize}`);
-    if(!response.ok){
-        throw new Error(`API hatası : ${response.status}`)
-    }
-    return response.json();
+export function getProducts(page:number,pageSize:number,categoryId?:number) {
+    const params = new URLSearchParams({page:String(page),pageSize:String(pageSize)});
+    if(categoryId) params.set('categoryId',String(categoryId));
+    return request<ProductDto[]>('GET',`/api/products?${params}`); 
 }
+
+ export function updateProductPrice(id:number,newPrice:number){
+    return request<void>('PUT',`/api/products/${id}/price`,{newPrice});
+ }
 
 
 

@@ -1,8 +1,8 @@
 @FlashShop.Api_HostAddress = http://localhost:5130
 @baseUrl = http://localhost:5130
-GET {{baseUrl}}/api/products/42
+GET {{baseUrl}}/api/products/1
 ###
-GET {{baseUrl}}/api/products?page=2&pageSize=20
+GET {{baseUrl}}/api/products?page=1&pageSize=20
 ###
 GET {{baseUrl}}/api/products?page=4000&pageSize=20
 ###
@@ -14,6 +14,6 @@ GET {{FlashShop.Api_HostAddress}}/weatherforecast/
 Accept: application/json
 
 ###
-PUT {{FlashShop.Api_HostAddress}}/api/products/42/price
+PUT {{FlashShop.Api_HostAddress}}/api/products/21/price
 Content-Type: application/json
-{"newPrice":666}
+{"newPrice":555 }

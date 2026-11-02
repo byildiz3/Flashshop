@@ -15,6 +15,7 @@ namespace FlashShop.Application
             services.AddScoped<IDispatcher, Dispatcher>();
             services.AddScoped(typeof(IPipelineBehavior<,>), typeof(CachingBehavior<,>));
             services.AddScoped(typeof(IPipelineBehavior<,>), typeof(CacheInvalidationBehavior<,>));
+            services.AddScoped<CacheContext>();
             var handlers = typeof(DependencyInjection).Assembly
                 .GetTypes()
                 .Where(t => t is { IsAbstract: false, IsInterface: false })
