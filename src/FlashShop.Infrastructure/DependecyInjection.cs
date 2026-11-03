@@ -1,5 +1,6 @@
 ﻿using FlashShop.Application.Common.Interfaces;
 using FlashShop.Infrastructure.Caching;
+using FlashShop.Infrastructure.Carts;
 using FlashShop.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Hybrid;
@@ -37,6 +38,7 @@ namespace FlashShop.Infrastructure
             });
 
             services.AddSingleton<ICacheService, RedisCacheService>();
+            services.AddSingleton<ICartRepository, RedisCartRepository>();
             return services;
         }
 

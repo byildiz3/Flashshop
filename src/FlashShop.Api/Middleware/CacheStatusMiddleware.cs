@@ -8,7 +8,7 @@ namespace FlashShop.Api.Middleware
         {
             context.Response.OnStarting(() =>
             {
-                if (cacheContext.Result != CacheResult.None)
+                if (HttpMethods.IsGet(context.Request.Method) && cacheContext.Result != CacheResult.None)
                 {
                     context.Response.Headers["X-Cache"] = cacheContext.Result == CacheResult.Hit ? "HIT" : "MISS";
                 }

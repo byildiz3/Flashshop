@@ -1,5 +1,7 @@
 @FlashShop.Api_HostAddress = http://localhost:5130
 @baseUrl = http://localhost:5130
+@cartId=c47ea878-ce7d-4261-a3b2-fcf5cd2ee538
+
 GET {{baseUrl}}/api/products/1
 ###
 GET {{baseUrl}}/api/products?page=1&pageSize=20
@@ -17,3 +19,17 @@ Accept: application/json
 PUT {{FlashShop.Api_HostAddress}}/api/products/21/price
 Content-Type: application/json
 {"newPrice":555 }
+
+
+
+### Cart
+GET {{baseUrl}}/api/cart/
+X-Cart-Id:{{cartId}}
+
+###
+PUT {{baseUrl}}/api/cart/items/42
+X-Cart-Id:{{cartId}}
+Content-Type: application/json
+{"quantity":400}
+
+###
