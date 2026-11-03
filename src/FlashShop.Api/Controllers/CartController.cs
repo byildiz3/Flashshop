@@ -1,5 +1,6 @@
 ﻿using FlashShop.Application.Carts;
 using FlashShop.Application.Carts.GetCard;
+using FlashShop.Application.Carts.IncrementCartItem;
 using FlashShop.Application.Carts.RemoveCartItem;
 using FlashShop.Application.Carts.SetCartItemQuantity;
 using MediatR;
@@ -33,6 +34,13 @@ namespace FlashShop.Api.Controllers
         {
             await sender.Send(new RemoveCartItemCommand(cartId,productId),cancellationToken);
             return NoContent();
+        }
+
+        [HttpPost("items/{productId:int}/increment")]
+        public async Task<IActionResult> Increment([FromHeader(Name = CartIdHeader),BindRequired] Guid cartId,int productId,CancellationToken cancellationToken)
+        {
+            var found = await sender.Send(new IncrementCartItemCommand(cartId, productId), cancellationToken);
+            return found ? NoContent(): NotFound();
         }
 
         public sealed record SetCartItemQuantityRequest(int Quantity);

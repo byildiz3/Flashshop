@@ -18,6 +18,8 @@ namespace FlashShop.Infrastructure.Carts
             return entries.ToDictionary(e => (int)e.Name, e => (int)e.Value);
         }
 
+      
+
         public async Task RemoveItemAsync(Guid cartId, int productId)
         {
             var key = GuestCartKey (cartId);
@@ -34,6 +36,26 @@ namespace FlashShop.Infrastructure.Carts
             _ = transaction.HashSetAsync(key, productId, quantity.Value);
             _ = transaction.KeyExpireAsync(key, CartTtl);
             await transaction.ExecuteAsync();
+        }
+
+        private const string IncrementScript = """
+    local current = tonumber(redis.call('HGET', KEYS[1], ARGV[1]) or '0')
+    local updated = current + 1
+
+    if updated > tonumber(ARGV[2]) then
+        return -1
+    end
+
+    redis.call('HSET', KEYS[1], ARGV[1], updated)
+    redis.call('EXPIRE', KEYS[1], ARGV[3])
+    return updated
+    """;
+
+        public async Task<int?> TryIncrementAsync(Guid cartId, int productId, int maxQuantity)
+        {
+            var result = await redis.GetDatabase().ScriptEvaluateAsync(IncrementScript, [GuestCartKey(cartId)], [productId, maxQuantity, (long)CartTtl.TotalSeconds]);
+            var newQuantity = (int)result;
+            return newQuantity == -1 ? null : newQuantity;
         }
     }
 }
