@@ -30,6 +30,28 @@ X-Cart-Id:{{cartId}}
 PUT {{baseUrl}}/api/cart/items/42
 X-Cart-Id:{{cartId}}
 Content-Type: application/json
-{"quantity":400}
+{"quantity":2}
 
 ###
+
+
+
+###Users
+
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+{"email":"Buraky@test.com","password" :"Gizli123!" }
+
+###
+
+@name login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+{"email":"Buraky@test.com","password" :"Gizli123!" }
+
+###
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ.eyJhdWQiOiJGbGFzaFNob3AuV2ViIiwiaXNzIjoiRmxhc2hTaG9wLkFwaSIsImV4cCI6MTc5Mzg3NDE3NSwic3ViIjoiMiIsImVtYWlsIjoiYnVyYWt5QHRlc3QuY29tIiwianRpIjoiZjQ5MzViZWQtODJjNS00MzZiLWIzNTMtMjk3ZTU2ODczYzBlIiwiaWF0IjoxNzkzODcyMzc1LCJuYmYiOjE3OTM4NzIzNzV9.zJ38xgEoDw5kwKDI8IPflo5hcIyVHo55aWuO4mi5MPQ
+
+###
+GET https://localhost:7021/api/auth/me
+Authorization: Bearer {{token}}

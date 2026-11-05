@@ -1,6 +1,7 @@
 ﻿using Bogus;
 using FlashShop.Application.Common.Interfaces;
 using FlashShop.Domain.Catalog;
+using FlashShop.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using System;
@@ -15,6 +16,7 @@ namespace FlashShop.Infrastructure.Persistence
         public DbSet<Product> Products => Set<Product>();
 
         public DbSet<Category> Categories => Set<Category>();
+        public DbSet<User> Users => Set<User>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -29,6 +31,12 @@ namespace FlashShop.Infrastructure.Persistence
                 e.Property(p => p.Name).HasMaxLength(200).IsRequired();
                 e.Property(p => p.Description).HasMaxLength(1000);
                 e.Property(p => p.Price).HasPrecision(18, 2);
+            });
+            modelBuilder.Entity<User>(e =>
+            {
+                e.Property(p => p.Email).HasMaxLength(256).IsRequired();
+                e.HasIndex(p => p.Email).IsUnique();
+                e.Property(p => p.PasswordHash).IsRequired();
             });
             base.OnModelCreating(modelBuilder);
         }

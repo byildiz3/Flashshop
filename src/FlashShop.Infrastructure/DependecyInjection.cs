@@ -1,4 +1,5 @@
 ﻿using FlashShop.Application.Common.Interfaces;
+using FlashShop.Infrastructure.Authentication;
 using FlashShop.Infrastructure.Caching;
 using FlashShop.Infrastructure.Carts;
 using FlashShop.Infrastructure.Persistence;
@@ -39,6 +40,16 @@ namespace FlashShop.Infrastructure
 
             services.AddSingleton<ICacheService, RedisCacheService>();
             services.AddSingleton<ICartRepository, RedisCartRepository>();
+            services.AddSingleton<IPasswordHasher, PasswordHasher>();
+
+            services.AddOptions<JwtOptions>()
+                .Bind(configuration.GetSection(JwtOptions.SectionName))
+                .Validate(o => o.SecretKey.Length >= 32, "Jwt:SecretKey en az 32 karakter olmalı")
+                .ValidateOnStart();
+            services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
+
+
+
             return services;
         }
 

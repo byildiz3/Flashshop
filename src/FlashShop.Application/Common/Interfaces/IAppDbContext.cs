@@ -1,4 +1,5 @@
 ﻿using FlashShop.Domain.Catalog;
+using FlashShop.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -10,6 +11,7 @@ namespace FlashShop.Application.Common.Interfaces
     {
         DbSet<Product> Products { get; }
         DbSet<Category>  Categories{ get; }
+        DbSet<User> Users{ get; }
         Task<int> SaveChangesAsync(CancellationToken cancellation = default);
 
     }

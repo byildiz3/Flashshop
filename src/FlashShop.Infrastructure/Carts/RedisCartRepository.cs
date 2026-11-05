@@ -11,10 +11,20 @@ namespace FlashShop.Infrastructure.Carts
     internal sealed class RedisCartRepository(IConnectionMultiplexer redis) : ICartRepository
     {
         private static readonly TimeSpan CartTtl = TimeSpan.FromDays(7);
+
         private static RedisKey GuestCartKey(Guid cartId) => $"cart:guest:{cartId:N}";
+
+
+
         public async Task<IReadOnlyDictionary<int, int>> GetItemAsync(Guid cartId)
         {
-            var entries = await redis.GetDatabase().HashGetAllAsync(GuestCartKey(cartId));
+            var key = GuestCartKey(cartId);
+            var transaction = redis.GetDatabase().CreateTransaction();
+
+            var entriesTask =transaction.HashGetAllAsync(key);
+            _ = transaction.KeyExpireAsync(key, CartTtl);
+            await transaction.ExecuteAsync();
+            var entries = await entriesTask;
             return entries.ToDictionary(e => (int)e.Name, e => (int)e.Value);
         }
 

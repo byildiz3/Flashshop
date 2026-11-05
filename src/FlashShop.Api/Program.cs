@@ -2,6 +2,9 @@ using FlashShop.Api.ExceptionHandling;
 using FlashShop.Api.Middleware;
 using FlashShop.Application;
 using FlashShop.Infrastructure;
+using FlashShop.Infrastructure.Authentication;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -23,6 +26,24 @@ builder.Services.AddCors(options =>
               .AllowAnyMethod()
               .WithExposedHeaders("Server-Timing", "X-Cache"));
 });
+var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>();
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+        .AddJwtBearer(options =>
+        {
+            options.MapInboundClaims = false;
+            options.TokenValidationParameters = new TokenValidationParameters
+            {
+                ValidateIssuer = true,
+                ValidIssuer = jwtOptions.Issuer,
+                ValidateAudience = true,
+                ValidAudience = jwtOptions.Audience,
+                ValidateIssuerSigningKey = true,
+                IssuerSigningKey = jwtOptions.CreateSigningKey(),
+                ValidateLifetime = true,
+                ClockSkew = TimeSpan.FromSeconds(30)
+            };
+        });
+builder.Services.AddAuthorization();
 var app = builder.Build();
 app.UseMiddleware<RequestTimingMiddleware>();
 app.UseMiddleware<CacheStatusMiddleware>();
@@ -40,6 +61,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 
