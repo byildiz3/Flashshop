@@ -7,6 +7,6 @@ using System.Windows.Input;
 
 namespace FlashShop.Application.Users.Login
 {
-    public sealed record LoginCommand(string Email, string Password) : ICommand<AccessToken?>;
+    public sealed record LoginCommand(string Email, string Password,Guid? GuestCartId) : ICommand<AuthTokens?>;
      
 }

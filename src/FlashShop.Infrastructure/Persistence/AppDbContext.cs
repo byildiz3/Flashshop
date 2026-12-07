@@ -1,8 +1,11 @@
 ﻿using Bogus;
 using FlashShop.Application.Common.Interfaces;
 using FlashShop.Domain.Catalog;
+using FlashShop.Domain.FlashSales;
+using FlashShop.Domain.Orders;
 using FlashShop.Domain.Users;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
@@ -17,6 +20,11 @@ namespace FlashShop.Infrastructure.Persistence
 
         public DbSet<Category> Categories => Set<Category>();
         public DbSet<User> Users => Set<User>();
+        public DbSet<FlashSale> FlashSales => Set<FlashSale>();
+        public DbSet<Order> Orders => Set<Order>();
+
+        public Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken) =>
+            Database.BeginTransactionAsync(cancellationToken);
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -32,12 +40,45 @@ namespace FlashShop.Infrastructure.Persistence
                 e.Property(p => p.Description).HasMaxLength(1000);
                 e.Property(p => p.Price).HasPrecision(18, 2);
             });
+            
             modelBuilder.Entity<User>(e =>
             {
                 e.Property(p => p.Email).HasMaxLength(256).IsRequired();
                 e.HasIndex(p => p.Email).IsUnique();
                 e.Property(p => p.PasswordHash).IsRequired();
             });
+            
+            modelBuilder.Entity<FlashSale>(e =>
+            {
+                e.Property(s => s.SalePrice).HasPrecision(18, 2);
+                e.HasOne<Product>().WithMany().HasForeignKey(s => s.ProductId).OnDelete(DeleteBehavior.Restrict);
+                e.ToTable(t => t.HasCheckConstraint("CK_FlashSales_SoldQuantity", "\"SoldQuantity\" >= 0 AND \"SoldQuantity\" <= \"TotalQuantity\""));
+            });
+
+            modelBuilder.Entity<Order>(b =>
+            {
+                b.Property(o => o.TotalAmount).HasPrecision(18, 2);
+                
+                b.Property(o => o.Status).HasConversion<string>().HasMaxLength(20);                
+
+                b.HasIndex(o => new { o.FlashSaleId, o.UserId })
+                .IsUnique()
+                .HasFilter("\"FlashSaleId\" Is NOT NULL");
+
+                b.HasOne<User>().WithMany().HasForeignKey(o => o.UserId).OnDelete(DeleteBehavior.Restrict);
+                
+                b.HasOne<FlashSale>().WithMany().HasForeignKey(o => o.FlashSaleId).OnDelete(DeleteBehavior.Restrict);
+                
+                b.OwnsMany(o => o.Items, items =>
+                {
+                    items.ToTable("OrderItems");
+                    items.Property(i => i.UnitPrice).HasPrecision(18, 2);
+                    items.HasOne<Product>().WithMany().HasForeignKey(i => i.ProductId).OnDelete(DeleteBehavior.Restrict);
+                });
+               
+                b.Navigation(o => o.Items).UsePropertyAccessMode(PropertyAccessMode.Field);
+            });
+
             base.OnModelCreating(modelBuilder);
         }
     }

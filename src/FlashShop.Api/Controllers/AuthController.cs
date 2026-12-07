@@ -1,6 +1,9 @@
-﻿using FlashShop.Api.Extensions;
+﻿using FlashShop.Api.Api;
+using FlashShop.Api.Extensions;
+using FlashShop.Api.RateLimiting;
 using FlashShop.Application.Users.GetCurrentUser;
 using FlashShop.Application.Users.Login;
+using FlashShop.Application.Users.RefreshToken;
 using FlashShop.Application.Users.Register;
 using FlashShop.Infrastructure.Authentication;
 using MediatR;
@@ -13,8 +16,19 @@ namespace FlashShop.Api.Controllers
 {
     [Route("api/auth")]
     [ApiController]
-    public class AuthController(ISender sender,IConfiguration configuration) : ControllerBase
+    public class AuthController(ISender sender) : ControllerBase
     {
+        public sealed record RefreshRequest(string RefreshToken);
+        [HttpPost]
+        [Route("refresh")]
+        public async Task<IActionResult> Refresh(RefreshRequest body, CancellationToken cancellationToken)
+        {
+            var tokens = await sender.Send(new RefreshTokenCommand(body.RefreshToken), cancellationToken);
+
+            return tokens is null
+                ? Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Oturum geçersiz veya süresi dolmuş") : Ok(tokens);
+        }
+
         [HttpPost]
         [Route("register")]
         public async Task<IActionResult> Register(RegisterRequest body, CancellationToken cancellationToken)
@@ -26,10 +40,10 @@ namespace FlashShop.Api.Controllers
 
         [HttpPost]
         [Route("login")]
-        public async Task<IActionResult> Login(LoginRequest body,CancellationToken cancellationToken)
+        [RedisRateLimit("login",limit:5,windowSeconds:120)]
+        public async Task<IActionResult> Login(LoginRequest body, [FromHeader(Name = ApiHeaders.GuestCartId)] Guid? guestCartId,CancellationToken cancellationToken)
         {
-           var aa= configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>();
-            var token = await sender.Send(new LoginCommand(body.Email, body.Password), cancellationToken);
+            var token = await sender.Send(new LoginCommand(body.Email, body.Password,guestCartId), cancellationToken);
             return token is null ? Problem(statusCode: StatusCodes.Status401Unauthorized, title: "E-posta veya şifre hatalı") : Ok(token);
         }
 

@@ -12,13 +12,13 @@ namespace FlashShop.Infrastructure.Carts
     {
         private static readonly TimeSpan CartTtl = TimeSpan.FromDays(7);
 
-        private static RedisKey GuestCartKey(Guid cartId) => $"cart:guest:{cartId:N}";
+        private static RedisKey CartKey(CartId cartId) => $"cart:{cartId.Value:N}";
 
 
 
-        public async Task<IReadOnlyDictionary<int, int>> GetItemAsync(Guid cartId)
+        public async Task<IReadOnlyDictionary<int, int>> GetItemAsync(CartId cartId)
         {
-            var key = GuestCartKey(cartId);
+            var key = CartKey(cartId);
             var transaction = redis.GetDatabase().CreateTransaction();
 
             var entriesTask =transaction.HashGetAllAsync(key);
@@ -30,18 +30,18 @@ namespace FlashShop.Infrastructure.Carts
 
       
 
-        public async Task RemoveItemAsync(Guid cartId, int productId)
+        public async Task RemoveItemAsync(CartId cartId, int productId)
         {
-            var key = GuestCartKey (cartId);
+            var key = CartKey (cartId);
             var transaction = redis.GetDatabase().CreateTransaction();
             _ = transaction.HashDeleteAsync(key, productId);
             _ = transaction.KeyExpireAsync(key,CartTtl);
             await transaction.ExecuteAsync();
         }
 
-        public async Task SetQuantityAsync(Guid cartId, int productId, CartQuantity quantity)
+        public async Task SetQuantityAsync(CartId cartId, int productId, CartQuantity quantity)
         {
-            var key = GuestCartKey (cartId);
+            var key = CartKey (cartId);
             var transaction = redis.GetDatabase().CreateTransaction();
             _ = transaction.HashSetAsync(key, productId, quantity.Value);
             _ = transaction.KeyExpireAsync(key, CartTtl);
@@ -61,11 +61,39 @@ namespace FlashShop.Infrastructure.Carts
     return updated
     """;
 
-        public async Task<int?> TryIncrementAsync(Guid cartId, int productId, int maxQuantity)
+        public async Task<int?> TryIncrementAsync(CartId cartId, int productId, int maxQuantity)
         {
-            var result = await redis.GetDatabase().ScriptEvaluateAsync(IncrementScript, [GuestCartKey(cartId)], [productId, maxQuantity, (long)CartTtl.TotalSeconds]);
+            var result = await redis.GetDatabase().ScriptEvaluateAsync(IncrementScript, [CartKey(cartId)], [productId, maxQuantity, (long)CartTtl.TotalSeconds]);
             var newQuantity = (int)result;
             return newQuantity == -1 ? null : newQuantity;
+        }
+
+        private const string MergeScript = """
+
+            local items = redis.call('HGETALL',KEYS[1])
+            if #items == 0 then
+                return 0
+            end
+
+            local limit = tonumber(ARGV[1])
+
+            for i = 1, #items, 2 do
+                local productId = items[i]
+                local guestQuantity = tonumber(items[i + 1])
+                local userQuantity = tonumber(redis.call('HGET',KEYS[2],productId) or '0')
+                redis.call('HSET',KEYS[2],productId,math.min(userQuantity + guestQuantity,limit ))
+            end
+
+            redis.call('DEL',KEYS[1])
+            redis.call('EXPIRE',KEYS[2],ARGV[2])
+
+            return #items / 2
+
+            """;
+        public async Task<int> MergeAsync(CartId source, CartId target, int maxQuantity)
+        {
+            var result = await redis.GetDatabase().ScriptEvaluateAsync(MergeScript, [CartKey(source), CartKey(target)], [maxQuantity, (long)CartTtl.TotalSeconds]);
+            return (int)result;
         }
     }
 }

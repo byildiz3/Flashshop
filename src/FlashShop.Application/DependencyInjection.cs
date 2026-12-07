@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Runtime;
 using System.Text;
 using MediatR;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace FlashShop.Application
 {
     public static class DependencyInjection
@@ -20,7 +21,7 @@ namespace FlashShop.Application
             }); 
              
             services.AddScoped<CacheContext>();
-             
+            services.TryAddSingleton(TimeProvider.System); 
             return services;
         }
     }

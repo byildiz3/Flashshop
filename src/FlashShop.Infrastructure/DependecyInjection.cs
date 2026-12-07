@@ -2,7 +2,9 @@
 using FlashShop.Infrastructure.Authentication;
 using FlashShop.Infrastructure.Caching;
 using FlashShop.Infrastructure.Carts;
+using FlashShop.Infrastructure.FlashSales;
 using FlashShop.Infrastructure.Persistence;
+using FlashShop.Infrastructure.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Configuration;
@@ -41,13 +43,15 @@ namespace FlashShop.Infrastructure
             services.AddSingleton<ICacheService, RedisCacheService>();
             services.AddSingleton<ICartRepository, RedisCartRepository>();
             services.AddSingleton<IPasswordHasher, PasswordHasher>();
+            services.AddSingleton<IRefreshTokenStore, RedisRefreshTokenStore>();
 
             services.AddOptions<JwtOptions>()
                 .Bind(configuration.GetSection(JwtOptions.SectionName))
                 .Validate(o => o.SecretKey.Length >= 32, "Jwt:SecretKey en az 32 karakter olmalı")
                 .ValidateOnStart();
             services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
-
+            services.AddSingleton<IRateLimiter, RedisRateLimiter>();
+            services.AddSingleton<IFlashSaleStockStore, RedisFlashSaleStockStore>();
 
 
             return services;

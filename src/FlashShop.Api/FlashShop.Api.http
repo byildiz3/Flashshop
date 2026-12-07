@@ -1,6 +1,7 @@
 @FlashShop.Api_HostAddress = http://localhost:5130
 @baseUrl = http://localhost:5130
 @cartId=c47ea878-ce7d-4261-a3b2-fcf5cd2ee538
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhdWQiOiJGbGFzaFNob3AuV2ViIiwiaXNzIjoiRmxhc2hTaG9wLkFwaSIsImV4cCI6MTc5Mzk1MTkwNiwic3ViIjoiMiIsImVtYWlsIjoiYnVyYWt5QHRlc3QuY29tIiwianRpIjoiMmZkN2VkMDQtMTIxMS00OTAzLWI0OWYtOTA4YzI4NmRkNGVkIiwiaWF0IjoxNzkzOTUwMTA2LCJuYmYiOjE3OTM5NTAxMDZ9.VV7-yEBU4GK0WMK-ycBNdwcywa3zDB7LWHiKGS2MPgw
 
 GET {{baseUrl}}/api/products/1
 ###
@@ -28,9 +29,10 @@ X-Cart-Id:{{cartId}}
 
 ###
 PUT {{baseUrl}}/api/cart/items/42
+Authorization: Bearer  eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhdWQiOiJGbGFzaFNob3AuV2ViIiwiaXNzIjoiRmxhc2hTaG9wLkFwaSIsImV4cCI6MTc5Mzk1MTkwNiwic3ViIjoiMiIsImVtYWlsIjoiYnVyYWt5QHRlc3QuY29tIiwianRpIjoiMmZkN2VkMDQtMTIxMS00OTAzLWI0OWYtOTA4YzI4NmRkNGVkIiwiaWF0IjoxNzkzOTUwMTA2LCJuYmYiOjE3OTM5NTAxMDZ9.VV7-yEBU4GK0WMK-ycBNdwcywa3zDB7LWHiKGS2MPgw
 X-Cart-Id:{{cartId}}
 Content-Type: application/json
-{"quantity":2}
+{"quantity":1}
 
 ###
 
@@ -44,13 +46,12 @@ Content-Type: application/json
 
 ###
 
-@name login
+ 
 POST {{baseUrl}}/api/auth/login
 Content-Type: application/json
 {"email":"Buraky@test.com","password" :"Gizli123!" }
 
 ###
-@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ.eyJhdWQiOiJGbGFzaFNob3AuV2ViIiwiaXNzIjoiRmxhc2hTaG9wLkFwaSIsImV4cCI6MTc5Mzg3NDE3NSwic3ViIjoiMiIsImVtYWlsIjoiYnVyYWt5QHRlc3QuY29tIiwianRpIjoiZjQ5MzViZWQtODJjNS00MzZiLWIzNTMtMjk3ZTU2ODczYzBlIiwiaWF0IjoxNzkzODcyMzc1LCJuYmYiOjE3OTM4NzIzNzV9.zJ38xgEoDw5kwKDI8IPflo5hcIyVHo55aWuO4mi5MPQ
 
 ###
 GET https://localhost:7021/api/auth/me

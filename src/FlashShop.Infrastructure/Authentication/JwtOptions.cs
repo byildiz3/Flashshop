@@ -12,6 +12,7 @@ namespace FlashShop.Infrastructure.Authentication
         public string Audience { get; init; } = string.Empty;
         public string SecretKey { get; init; }= string.Empty;
         public int ExpiryMinutes { get; init; } = 30;
+        public int RefreshTokenDays { get; init; } = 7;
         public SymmetricSecurityKey CreateSigningKey() => new(Encoding.UTF8.GetBytes(SecretKey));
     }
 }

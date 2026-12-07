@@ -8,9 +8,10 @@ namespace FlashShop.Application.Common.Interfaces
 {
     public interface ICartRepository
     {
-        Task SetQuantityAsync(Guid cartId, int productId, CartQuantity quantity);
-        Task RemoveItemAsync(Guid cartId, int productId);
-        Task<IReadOnlyDictionary<int, int>> GetItemAsync(Guid cartId);
-        Task<int?> TryIncrementAsync(Guid cartId, int productId,int maxQuantity);
+        Task SetQuantityAsync(CartId cartId, int productId, CartQuantity quantity);
+        Task RemoveItemAsync(CartId cartId, int productId);
+        Task<IReadOnlyDictionary<int, int>> GetItemAsync(CartId cartId);
+        Task<int?> TryIncrementAsync(CartId cartId, int productId,int maxQuantity);
+        Task<int> MergeAsync(CartId source, CartId targer, int maxQuantity);
     }
 }
