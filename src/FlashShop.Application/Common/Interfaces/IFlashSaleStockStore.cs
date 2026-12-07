@@ -9,5 +9,6 @@ namespace FlashShop.Application.Common.Interfaces
         Task InitilizeAsync(int saleId, int quantity, TimeSpan timeToLive);
         Task<ReservationStatus> TryReserveAsync(int saleId, int userId);
         Task ReleaseAsync(int saleId, int userId);
+        Task<int?> SyncStockAsync(int saleId, int remaining, TimeSpan timeToLive);
     }
 }

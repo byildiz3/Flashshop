@@ -7,6 +7,6 @@ using System.Windows.Input;
 
 namespace FlashShop.Application.FlashSales.Purchase
 {
-    public sealed record PurchaseSaleCommand(int SaleId, int UserId) : ICommand<Result<int>>;
+    public sealed record PurchaseSaleCommand(int SaleId, int UserId) : ICommand<Result<PurchaseResult>>;
    
 }

@@ -1,8 +1,10 @@
 ﻿using FlashShop.Application.Common.Interfaces;
 using FlashShop.Infrastructure.Authentication;
+using FlashShop.Infrastructure.BackgroundJobs;
 using FlashShop.Infrastructure.Caching;
 using FlashShop.Infrastructure.Carts;
 using FlashShop.Infrastructure.FlashSales;
+using FlashShop.Infrastructure.Locking;
 using FlashShop.Infrastructure.Persistence;
 using FlashShop.Infrastructure.RateLimiting;
 using Microsoft.EntityFrameworkCore;
@@ -52,8 +54,8 @@ namespace FlashShop.Infrastructure
             services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
             services.AddSingleton<IRateLimiter, RedisRateLimiter>();
             services.AddSingleton<IFlashSaleStockStore, RedisFlashSaleStockStore>();
-
-
+            services.AddSingleton<IDistributedLock, RedisDistributedLock>();
+            services.AddHostedService<FlashSaleReconciliationService>();
             return services;
         }
 

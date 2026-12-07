@@ -16,11 +16,11 @@ namespace FlashShop.Api.Controllers
     {
         [Authorize]
         [HttpPost]
-        public async Task<IActionResult> Create(CreateFlashSaleRequest request,CancellationToken cancellationToken)
+        public async Task<IActionResult> Create(CreateFlashSaleRequest request, CancellationToken cancellationToken)
         {
-            var command = new CreateFlashSaleCommand(request.ProductId,request.SalePrice,request.Quantity,request.StartsAt,request.EndsAt);
+            var command = new CreateFlashSaleCommand(request.ProductId, request.SalePrice, request.Quantity, request.StartsAt, request.EndsAt);
 
-            var result = await sender.Send(command,cancellationToken);
+            var result = await sender.Send(command, cancellationToken);
             if (result.IsSuccess)
                 return Created($"/api/flash-sales/{result.Value}", new { id = result.Value });
 
@@ -39,14 +39,18 @@ namespace FlashShop.Api.Controllers
             var result = await sender.Send(new PurchaseSaleCommand(saleId, User.GetUserId()!.Value), cancellationToken);
 
             if (result.IsSuccess)
-                return Created($"api/orders/{result.Value}", new { orderId = result.Value });
+            {
+                var body = new { orderId = result.Value!.OrderId };
+                return result.Value.IsNew ? Created($"api/orders/{result.Value}", new { orderId = result.Value }) : Ok(body);
+            }
+
 
             var statusCode = result.Error!.Code switch
             {
                 "FlashSale.NotFound" => StatusCodes.Status404NotFound,
                 "FlashSale.NotActive" => StatusCodes.Status400BadRequest,
                 "FlashSale.SoldOut" => StatusCodes.Status409Conflict,
-                "FlashSale.AlreadyBought" => StatusCodes.Status409Conflict,
+                "FlashSale.OrderProcessing" => StatusCodes.Status409Conflict,
                 "FlashSale.Unavailable" => StatusCodes.Status503ServiceUnavailable,
                 _ => StatusCodes.Status400BadRequest
             };

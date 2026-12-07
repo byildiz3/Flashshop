@@ -12,27 +12,28 @@ using System.Text;
 
 namespace FlashShop.Application.FlashSales.Purchase
 {
-    internal sealed class PurchaseSaleCommandHandler(ISender sender, TimeProvider timeProvider, IFlashSaleStockStore stockStore,IAppDbContext db,ILogger<PurchaseSaleCommandHandler> logger) : IRequestHandler<PurchaseSaleCommand, Result<int>>
+    internal sealed class PurchaseSaleCommandHandler(ISender sender, TimeProvider timeProvider, IFlashSaleStockStore stockStore,IAppDbContext db,ILogger<PurchaseSaleCommandHandler> logger) : IRequestHandler<PurchaseSaleCommand, Result<PurchaseResult>>
     {
-        public async Task<Result<int>> Handle(PurchaseSaleCommand request, CancellationToken cancellationToken)
+        public async Task<Result<PurchaseResult>> Handle(PurchaseSaleCommand request, CancellationToken cancellationToken)
         {
             var sale = await sender.Send(new GetFlashSaleQuery(request.SaleId), cancellationToken);
             if (sale == null)
-                return Result<int>.Failure(FlashSaleErrors.NotFound);
+                return Result<PurchaseResult>.Failure(FlashSaleErrors.NotFound);
             var now = timeProvider.GetUtcNow();
             if (!FlashSale.IsWithinWindow(sale.StartsAt, sale.EndsAt, now))
-                return Result<int>.Failure(FlashSaleErrors.NotActive);
+                return Result<PurchaseResult>.Failure(FlashSaleErrors.NotActive);
 
             var reservation = await stockStore.TryReserveAsync(request.SaleId, request.UserId);
 
             switch (reservation)
             { 
                 case ReservationStatus.SoldOut:
-                    return Result<int>.Failure(FlashSaleErrors.SoldOut);
+                    return Result<PurchaseResult>.Failure(FlashSaleErrors.SoldOut);
                 case ReservationStatus.AlreadyBought:
-                    return Result<int>.Failure(FlashSaleErrors.AlreadyBought);
+                    var existingOrderId = await FindExistingOrderIdAsync(request.SaleId, request.UserId, cancellationToken);
+                    return existingOrderId == null ? Result<PurchaseResult>.Failure(FlashSaleErrors.OrderProcessing) : Result<PurchaseResult>.Success(new PurchaseResult(existingOrderId.Value, IsNew: false));
                 case ReservationStatus.NotLoaded:
-                    return Result<int>.Failure(FlashSaleErrors.Unavailable); 
+                    return Result<PurchaseResult>.Failure(FlashSaleErrors.Unavailable); 
             }
             try
             {
@@ -40,9 +41,9 @@ namespace FlashShop.Application.FlashSales.Purchase
                 if(orderId == null)
                 {
                     logger.LogWarning("Kampanya {SaleId}: Redis bilet verdi ama DB'de stok kalmamış. Reconciliation gerekli", sale.Id);
-                    return Result<int>.Failure(FlashSaleErrors.SoldOut);
+                    return Result<PurchaseResult>.Failure(FlashSaleErrors.SoldOut);
                 }
-                return Result<int>.Success(orderId.Value);
+                return Result<PurchaseResult>.Success(new PurchaseResult(orderId.Value,IsNew: true));
 
             }
             catch (Exception ex)
@@ -52,6 +53,12 @@ namespace FlashShop.Application.FlashSales.Purchase
                 throw;
             }
         }
+
+        private  Task<int?> FindExistingOrderIdAsync(int saleId, int userId, CancellationToken cancellationToken) =>
+            db.Orders.AsNoTracking()
+            .Where(o => o.FlashSaleId == saleId && o.UserId == userId)
+            .Select(o => (int?)o.Id)
+            .FirstOrDefaultAsync(cancellationToken);
 
         private async Task TryReleaseTicketAsync(int saleId, int userId)
         {

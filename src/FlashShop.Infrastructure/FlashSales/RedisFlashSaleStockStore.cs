@@ -58,5 +58,25 @@ namespace FlashShop.Infrastructure.FlashSales
 
         public Task ReleaseAsync(int saleId, int userId) =>
             Db.ScriptEvaluateAsync(ReleaseScript, [StockKey(saleId), BuyersKey(saleId)], [userId]);
+
+
+
+
+        private const string SyncStockScript = """
+            local current = redis.call('GET',KEYS[1])
+            if current then
+                redis.call('SET',KEYS[1],ARGV[1],'KEEPTTL')
+                return tonumber(current)
+            end
+
+            redis.call('SET',KEYS[1],ARGV[1],'EX',ARGV[2])
+            return -1
+            """;
+
+        public async Task<int?> SyncStockAsync(int saleId, int remaining, TimeSpan timeToLive)
+        {
+            var previous = (int) await Db.ScriptEvaluateAsync(SyncStockScript, [StockKey(saleId)], [remaining, (long)timeToLive.TotalSeconds]);
+            return previous == -1 ? null : previous;
+        }
     }
 }
