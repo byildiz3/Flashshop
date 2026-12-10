@@ -1,17 +1,23 @@
 ﻿using FlashShop.Application.Common.Interfaces;
+using FlashShop.Domain.Common;
 using FlashShop.Infrastructure.Authentication;
 using FlashShop.Infrastructure.BackgroundJobs;
 using FlashShop.Infrastructure.Caching;
 using FlashShop.Infrastructure.Carts;
 using FlashShop.Infrastructure.FlashSales;
 using FlashShop.Infrastructure.Locking;
+using FlashShop.Infrastructure.Messaging;
+using FlashShop.Infrastructure.Messaging.Consumers;
+using FlashShop.Infrastructure.Notifications;
 using FlashShop.Infrastructure.Persistence;
 using FlashShop.Infrastructure.RateLimiting;
+using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using StackExchange.Redis;
 using System;
 using System.Collections.Generic;
@@ -51,11 +57,51 @@ namespace FlashShop.Infrastructure
                 .Bind(configuration.GetSection(JwtOptions.SectionName))
                 .Validate(o => o.SecretKey.Length >= 32, "Jwt:SecretKey en az 32 karakter olmalı")
                 .ValidateOnStart();
+
+            services.AddOptions<RabbitMqOptions>()
+                .Bind(configuration.GetSection(RabbitMqOptions.SectionName))
+                .ValidateOnStart();
+
             services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
             services.AddSingleton<IRateLimiter, RedisRateLimiter>();
             services.AddSingleton<IFlashSaleStockStore, RedisFlashSaleStockStore>();
             services.AddSingleton<IDistributedLock, RedisDistributedLock>();
             services.AddHostedService<FlashSaleReconciliationService>();
+            services.AddOptions<FakeEmailOptions>()
+                .Bind(configuration.GetSection(FakeEmailOptions.SectionName));
+            services.AddSingleton<IEmailSender, FakeEmailSender>();
+            services.AddMassTransit(x =>
+            {
+                x.SetKebabCaseEndpointNameFormatter();
+                x.AddEntityFrameworkOutbox<AppDbContext>(o =>
+                {
+                    o.UsePostgres();
+                    o.UseBusOutbox();
+                });
+                x.AddConfigureEndpointsCallback((context, name, cfg) =>
+                {
+                    cfg.UseEntityFrameworkOutbox<AppDbContext>(context);
+                });
+                x.UsingRabbitMq((context, cfg) =>
+                {
+                    var options = context.GetRequiredService<IOptions<RabbitMqOptions>>().Value;
+                    cfg.Host(options.Host, options.VirtualHost, h =>
+                    {
+                        h.Username(options.Username);
+                        h.Password(options.Password);
+                    });
+                    cfg.UseMessageRetry(r =>
+                    {
+                        r.Intervals(TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(500), TimeSpan.FromSeconds(1));
+                        r.Ignore<DomainException>();
+                    });
+                    cfg.ConfigureEndpoints(context);
+                });
+                x.AddConsumer<CreateInvoiceConsumer>();
+                x.AddConsumer<SendOrderEmailConsumer>();
+
+            });
+
             return services;
         }
 

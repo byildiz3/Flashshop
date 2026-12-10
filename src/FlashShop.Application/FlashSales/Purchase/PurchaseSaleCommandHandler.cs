@@ -1,8 +1,10 @@
 ﻿using FlashShop.Application.Common.Interfaces;
 using FlashShop.Application.Common.Results;
 using FlashShop.Application.FlashSales.GetFlashSale;
+using FlashShop.Contracts.Orders;
 using FlashShop.Domain.FlashSales;
 using FlashShop.Domain.Orders;
+using MassTransit;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -12,7 +14,7 @@ using System.Text;
 
 namespace FlashShop.Application.FlashSales.Purchase
 {
-    internal sealed class PurchaseSaleCommandHandler(ISender sender, TimeProvider timeProvider, IFlashSaleStockStore stockStore,IAppDbContext db,ILogger<PurchaseSaleCommandHandler> logger) : IRequestHandler<PurchaseSaleCommand, Result<PurchaseResult>>
+    internal sealed class PurchaseSaleCommandHandler(ISender sender, TimeProvider timeProvider, IFlashSaleStockStore stockStore,IAppDbContext db,IPublishEndpoint publishEndpoint,ILogger<PurchaseSaleCommandHandler> logger) : IRequestHandler<PurchaseSaleCommand, Result<PurchaseResult>>
     {
         public async Task<Result<PurchaseResult>> Handle(PurchaseSaleCommand request, CancellationToken cancellationToken)
         {
@@ -84,6 +86,9 @@ namespace FlashShop.Application.FlashSales.Purchase
             var order = Order.CreateForFlashSale(userId, sale.Id, sale.ProductId, sale.SalePrice, now);
             db.Orders.Add(order);
             await db.SaveChangesAsync(cancellationToken);
+            await publishEndpoint.Publish(new OrderPlaced(order.Id, order.UserId, order.FlashSaleId, order.TotalAmount, order.CreatedAt), cancellationToken);
+            await db.SaveChangesAsync(cancellationToken);
+
             await transaction.CommitAsync(cancellationToken);
             return order.Id;
         }

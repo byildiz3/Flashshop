@@ -2,7 +2,7 @@
 
 A high-traffic e-commerce / flash-sale backend built to explore how **Redis**, **PostgreSQL** and a **Clean Architecture** .NET API behave under real concurrency, with every optimization **measured** using load tests.
 
-> **Status:** Work in progress. Caching, cart, authentication and rate limiting are complete and tested. The flash-sale purchase flow is implemented and currently being tested on the `feature/flash-sale` branch.
+> **Status:** Work in progress. Caching, cart, authentication, rate limiting, the flash sale and asynchronous messaging with RabbitMQ are complete and tested. Automated tests and SQL performance tuning are next.
 
 ---
 
@@ -25,8 +25,9 @@ All numbers come from [k6](https://k6.io/) load tests run locally (Windows 10, 8
 
 - **Backend:** .NET 10, ASP.NET Core Web API, EF Core 10 (Npgsql), MediatR
 - **Data:** PostgreSQL 17, Redis 8 (StackExchange.Redis, HybridCache)
+- **Messaging:** RabbitMQ 4, MassTransit 8 (EF Core transactional outbox and inbox)
 - **Frontend:** React + TypeScript (Vite)
-- **Infrastructure:** Docker Compose, RedisInsight
+- **Infrastructure:** Docker Compose, RedisInsight, RabbitMQ management UI
 - **Testing:** k6 load tests
 
 ## 🏛️ Architecture
@@ -37,10 +38,12 @@ flowchart LR
     subgraph Backend
         Api[Api<br/>controllers, middleware] --> App[Application<br/>CQRS handlers, pipeline behaviors]
         App --> Domain[Domain<br/>entities, value objects, rules]
-        Infra[Infrastructure<br/>EF Core, Redis, JWT] --> App
+        App --> Contracts[Contracts<br/>message types]
+        Infra[Infrastructure<br/>EF Core, Redis, MassTransit, JWT] --> App
     end
     Infra --> PG[(PostgreSQL)]
     Infra --> Redis[(Redis)]
+    Infra --> MQ[(RabbitMQ)]
 ```
 
 - **Clean Architecture:** Dependencies point inward. Interfaces are owned by the layer that needs them (Application), and implementations live in Infrastructure.
@@ -72,17 +75,29 @@ flowchart LR
 - `429 Too Many Requests` with `Retry-After`
 - **Fail-open** by design: the limiter is a protection layer, so a Redis outage does not block users
 
-### Flash sale *(in progress)*
+### Flash sale
 - Redis acts as a gatekeeper: a single Lua script checks stock **and** the one-per-user rule atomically, so only winners reach the database
-- Database safety nets: a conditional `UPDATE ... WHERE SoldQuantity < TotalQuantity`, a check constraint and a unique `(FlashSaleId, UserId)` index
+- Campaign details (start, end, price) are served from cache, so thousands of buyers never hit the database just to check whether the sale is open
+- Database safety nets: a conditional `UPDATE ... WHERE SoldQuantity < TotalQuantity`, a check constraint and a unique `(FlashSaleId, UserId)` index. Verified by corrupting the Redis stock on purpose: no overselling
 - Compensation: if writing the order fails, the ticket is returned to Redis (idempotent release). Failures always drift toward **underselling, never overselling**
+- A retrying buyer gets their existing order (`200 OK`) instead of an error, using the natural key `(userId, saleId)`
+- A reconciliation `BackgroundService` re-syncs Redis stock with the database every minute. A Redis distributed lock (`SET NX PX` + owner-checked release in Lua) keeps one instance per run, and the job is idempotent ("write the correct value", never "add the difference")
+
+### Asynchronous messaging (RabbitMQ + MassTransit)
+- The purchase flow publishes an `OrderPlaced` event. Invoicing and the confirmation email run in the background, so the buyer never waits for them
+- **Transactional outbox:** the order, the sold-count update and the message are committed in one PostgreSQL transaction. Verified by stopping RabbitMQ during a purchase: the order succeeded, the message waited in the outbox and was delivered when RabbitMQ came back
+- **Idempotent consumers, two layers:** MassTransit inbox (duplicate `MessageId`) + business unique indexes (one invoice per order, one confirmation email per order)
+- **Retries and dead-lettering:** transient failures are retried (100 ms, 500 ms, 1 s). Messages that still fail move to `*_error` queues instead of being lost or looping. Verified with a fake email sender that fails on demand
+- New subscribers can be added without touching the publisher: the email consumer was added with zero changes to the purchase code
+- Message contracts live in a dependency-free `Contracts` project with a stable namespace, because MassTransit derives exchange names from it
+- MassTransit is pinned to v8 (Apache 2.0); v9 moved to a commercial license
 
 ## 🚀 Running locally
 
 **Prerequisites:** .NET 10 SDK, Docker Desktop, Node.js
 
 ```bash
-# 1. Start PostgreSQL, Redis and RedisInsight
+# 1. Start PostgreSQL, Redis, RedisInsight and RabbitMQ
 docker compose up -d
 
 # 2. Set the JWT signing key (kept out of source control)
@@ -100,10 +115,13 @@ npm run dev
 - API: `https://localhost:7021`
 - Web: `http://localhost:5173`
 - RedisInsight: `http://localhost:5540`
+- RabbitMQ management: `http://localhost:15672`
 
 MediatR requires a license key, provided through the `MEDIATR_LICENSE_KEY` environment variable.
 
-> ⚠️ The database credentials in `docker-compose.yml` and `appsettings.json` are for **local development only**.
+> ⚠️ The database and RabbitMQ credentials in `docker-compose.yml` and `appsettings.json` are for **local development only**.
+
+**Design note:** consumers currently run inside the API process to keep the local setup light. Moving them to a separate worker service only changes where `AddMassTransit` is registered.
 
 ## 🗺️ Roadmap
 
@@ -111,8 +129,8 @@ MediatR requires a license key, provided through the `MEDIATR_LICENSE_KEY` envir
 - [x] Cart with atomic Lua operations
 - [x] JWT + refresh token rotation
 - [x] Distributed rate limiting
-- [ ] Flash sale: load test with 10,000 concurrent buyers, reconciliation job with a distributed lock
-- [ ] RabbitMQ + MassTransit: `OrderPlaced` event, outbox pattern, retries, DLQ, idempotent consumers
+- [x] Flash sale with Redis gatekeeper, database safety nets, compensation and a reconciliation job
+- [x] RabbitMQ + MassTransit: `OrderPlaced` event, outbox pattern, retries, DLQ, idempotent consumers
 - [ ] Unit and integration tests (TDD, Testcontainers)
 - [ ] SQL performance tuning on millions of rows (composite / partial / covering indexes, keyset pagination)
 - [ ] Containerized API and web client, GitHub Actions CI

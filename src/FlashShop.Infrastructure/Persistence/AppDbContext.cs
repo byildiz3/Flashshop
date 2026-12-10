@@ -2,8 +2,11 @@
 using FlashShop.Application.Common.Interfaces;
 using FlashShop.Domain.Catalog;
 using FlashShop.Domain.FlashSales;
+using FlashShop.Domain.Invoices;
+using FlashShop.Domain.Notifications;
 using FlashShop.Domain.Orders;
 using FlashShop.Domain.Users;
+using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging;
@@ -22,6 +25,9 @@ namespace FlashShop.Infrastructure.Persistence
         public DbSet<User> Users => Set<User>();
         public DbSet<FlashSale> FlashSales => Set<FlashSale>();
         public DbSet<Order> Orders => Set<Order>();
+
+        public DbSet<Invoice> Invoices => Set<Invoice>();
+        public DbSet<EmailLog> EmailLogs => Set<EmailLog>();
 
         public Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken) =>
             Database.BeginTransactionAsync(cancellationToken);
@@ -78,7 +84,24 @@ namespace FlashShop.Infrastructure.Persistence
                
                 b.Navigation(o => o.Items).UsePropertyAccessMode(PropertyAccessMode.Field);
             });
-
+            modelBuilder.Entity<Invoice>(b =>
+            {
+                b.Property(i => i.Amount).HasPrecision(18, 2);
+                b.Property(i => i.InvoiceNumber).HasMaxLength(20);
+                b.HasIndex(i => i.OrderId).IsUnique();
+                b.HasIndex(i => i.InvoiceNumber).IsUnique();
+                b.HasOne<Order>().WithMany().HasForeignKey(i => i.OrderId).OnDelete(DeleteBehavior.Restrict);
+            });
+            modelBuilder.Entity<EmailLog>(b =>
+            {
+                b.Property(e => e.Template).HasMaxLength(50);
+                b.Property(e => e.Recipient).HasMaxLength(256);
+                b.HasIndex(e => new { e.OrderId, e.Template }).IsUnique();
+                b.HasOne<Order>().WithMany().HasForeignKey(e => e.OrderId).OnDelete(DeleteBehavior.Restrict);
+            });
+            modelBuilder.AddInboxStateEntity();
+            modelBuilder.AddOutboxMessageEntity();
+            modelBuilder.AddOutboxStateEntity();
             base.OnModelCreating(modelBuilder);
         }
     }

@@ -42,6 +42,26 @@ services:
     depends_on:
       redis:
         condition: service_healthy
+  
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    container_name: flashshop-rabbitmq
+    hostname: flashshop-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: flashshop
+      RABBITMQ_DEFAULT_PASS: flashshop123
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD","rabbitmq-diagnostics","-q","ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    
 
 
 
@@ -49,4 +69,5 @@ volumes:
     postgres-data:
     redis-data:
     redisinsight-data:
+    rabbitmq-data:
  

@@ -1,5 +1,7 @@
 ﻿using FlashShop.Domain.Catalog;
 using FlashShop.Domain.FlashSales;
+using FlashShop.Domain.Invoices;
+using FlashShop.Domain.Notifications;
 using FlashShop.Domain.Orders;
 using FlashShop.Domain.Users;
 using Microsoft.EntityFrameworkCore;
@@ -17,6 +19,8 @@ namespace FlashShop.Application.Common.Interfaces
         DbSet<User> Users{ get; }
         DbSet<FlashSale> FlashSales{ get; }
         DbSet<Order> Orders{ get; }
+        DbSet<Invoice> Invoices{ get; }
+        DbSet<EmailLog> EmailLogs { get; }
         Task<int> SaveChangesAsync(CancellationToken cancellation = default);
         Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken);
 
