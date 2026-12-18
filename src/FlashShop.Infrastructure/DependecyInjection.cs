@@ -8,6 +8,7 @@ using FlashShop.Infrastructure.FlashSales;
 using FlashShop.Infrastructure.Locking;
 using FlashShop.Infrastructure.Messaging;
 using FlashShop.Infrastructure.Messaging.Consumers;
+using FlashShop.Infrastructure.Messaging.Consumers.Diagnostics;
 using FlashShop.Infrastructure.Notifications;
 using FlashShop.Infrastructure.Persistence;
 using FlashShop.Infrastructure.RateLimiting;
@@ -80,6 +81,9 @@ namespace FlashShop.Infrastructure
                 });
                 x.AddConfigureEndpointsCallback((context, name, cfg) =>
                 {
+                    if (cfg is IRabbitMqReceiveEndpointConfigurator rabbit)
+                        rabbit.SetQuorumQueue();
+
                     cfg.UseEntityFrameworkOutbox<AppDbContext>(context);
                 });
                 x.UsingRabbitMq((context, cfg) =>
@@ -99,6 +103,13 @@ namespace FlashShop.Infrastructure
                 });
                 x.AddConsumer<CreateInvoiceConsumer>();
                 x.AddConsumer<SendOrderEmailConsumer>();
+                x.AddConsumer<SlowWorkConsumer>()
+                .Endpoint(e =>
+                {
+                    e.ConcurrentMessageLimit = configuration.GetValue("SlowWork:ConcurrentMessageLimit", 1);
+                    e.PrefetchCount = configuration.GetValue("SlowWork:PrefetchCount", 1);
+
+                });
 
             });
 

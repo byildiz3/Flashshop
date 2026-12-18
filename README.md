@@ -131,6 +131,6 @@ MediatR requires a license key, provided through the `MEDIATR_LICENSE_KEY` envir
 - [x] Distributed rate limiting
 - [x] Flash sale with Redis gatekeeper, database safety nets, compensation and a reconciliation job
 - [x] RabbitMQ + MassTransit: `OrderPlaced` event, outbox pattern, retries, DLQ, idempotent consumers
-- [ ] Unit and integration tests (TDD, Testcontainers)
+- [x] Unit and integration tests (TDD, Testcontainers)
 - [ ] SQL performance tuning on millions of rows (composite / partial / covering indexes, keyset pagination)
 - [ ] Containerized API and web client, GitHub Actions CI
