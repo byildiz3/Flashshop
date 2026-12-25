@@ -7,10 +7,10 @@ namespace FlashShop.Application.FlashSales
 {
     public static class FlashSaleErrors
     {
-        public static readonly Error NotFound = new("FlashSale.NotFound", "Kampanya bulunamadı");
-        public static readonly Error NotActive = new("FlashSale.NotActive", "Kampanya şu anda aktif değil");
-        public static readonly Error SoldOut = new("FlashSale.SoldOut", "Kampanya tükendi");
-        public static readonly Error OrderProcessing = new("FlashSale.OrderProcessing", "Siparişiniz işleniyor. Lütfen birkaç saniye sonra tekrar deneyiniz");
-        public static readonly Error Unavailable = new("FlashSale.Unavailable", "Kampanya bulunamıyor");
+        public static readonly Error NotFound = Error.NotFound("FlashSale.NotFound", "Kampanya bulunamadı");
+        public static readonly Error NotActive = Error.BusinessRule("FlashSale.NotActive", "Kampanya şu anda aktif değil");
+        public static readonly Error SoldOut = Error.Conflict("FlashSale.SoldOut", "Kampanya tükendi");
+        public static readonly Error OrderProcessing = Error.Conflict("FlashSale.OrderProcessing", "Siparişiniz işleniyor. Lütfen birkaç saniye sonra tekrar deneyiniz");
+        public static readonly Error Unavailable = Error.Unavailable("FlashSale.Unavailable", "Kampanya bulunamıyor");
     }
 }

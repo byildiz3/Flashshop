@@ -12,7 +12,7 @@ namespace FlashShop.Api.Controllers
 {
     [Route("api/flash-sales")]
     [ApiController]
-    public class FlashSalesController(ISender sender) : ControllerBase
+    public class FlashSalesController(ISender sender) : ApiBaseController
     {
         [Authorize]
         [HttpPost]
@@ -24,11 +24,7 @@ namespace FlashShop.Api.Controllers
             if (result.IsSuccess)
                 return Created($"/api/flash-sales/{result.Value}", new { id = result.Value });
 
-            return result.Error!.Code switch
-            {
-                "Products.NotFound" => Problem(statusCode: StatusCodes.Status404NotFound, title: result.Error.Message),
-                _ => Problem(statusCode: StatusCodes.Status400BadRequest, title: result.Error.Message),
-            };
+            return Problem(result.Error);
         }
 
         [Authorize]
@@ -45,16 +41,7 @@ namespace FlashShop.Api.Controllers
             }
 
 
-            var statusCode = result.Error!.Code switch
-            {
-                "FlashSale.NotFound" => StatusCodes.Status404NotFound,
-                "FlashSale.NotActive" => StatusCodes.Status400BadRequest,
-                "FlashSale.SoldOut" => StatusCodes.Status409Conflict,
-                "FlashSale.OrderProcessing" => StatusCodes.Status409Conflict,
-                "FlashSale.Unavailable" => StatusCodes.Status503ServiceUnavailable,
-                _ => StatusCodes.Status400BadRequest
-            };
-            return Problem(statusCode: statusCode, title: result.Error.Message);
+            return Problem(result.Error);
         }
     }
 }

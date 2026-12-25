@@ -16,7 +16,7 @@ namespace FlashShop.Api.Controllers
 {
     [Route("api/auth")]
     [ApiController]
-    public class AuthController(ISender sender) : ControllerBase
+    public class AuthController(ISender sender) : ApiBaseController
     {
         public sealed record RefreshRequest(string RefreshToken);
         [HttpPost]

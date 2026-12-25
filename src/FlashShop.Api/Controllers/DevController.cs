@@ -28,5 +28,17 @@ namespace FlashShop.Api.Controllers
             }
             return Accepted(new { published = count, requestedAt });
         }
+
+        [HttpGet("boom")]
+        public IActionResult Boom()
+        {
+            // slow-work action'ındaki Development kontrolünün AYNISINI kullan
+            // (Development değilse 404 dönüyordu)
+
+            // Gerçek hayatta bir exception mesajında böyle hassas bir bilgi olabilir.
+            // Amacımız: Bu mesajın istemciye ASLA ulaşmadığını görmek.
+
+            throw new InvalidOperationException("Bağlantı hatası: Host=db;Password=flashshop123");
+        }
     }
 }

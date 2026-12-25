@@ -7,6 +7,6 @@ namespace FlashShop.Application.Products
 {
     public static class ProductErrors
     {
-        public static readonly Error NotFound = new Error("Product.NotFound", "Ürün bulunamadı");
+        public static readonly Error NotFound = Error.NotFound("Product.NotFound", "Ürün bulunamadı");
     }
 }

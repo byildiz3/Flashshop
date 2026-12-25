@@ -5,18 +5,41 @@ using FlashShop.Infrastructure;
 using FlashShop.Infrastructure.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
+using System.Diagnostics;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Logging.AddSimpleConsole(options =>
+{
+    options.IncludeScopes = true;
+    options.TimestampFormat = "HH:mm:ss";
+});
 
+// Log scope'una TraceId, SpanId ve ParentId'nin eklenmesini garanti et
+builder.Logging.Configure(options =>
+    options.ActivityTrackingOptions =
+        ActivityTrackingOptions.TraceId |
+        ActivityTrackingOptions.SpanId |
+        ActivityTrackingOptions.ParentId);
 // Add services to the container.
 
 builder.Services.AddControllers();
+
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 builder.Services.AddApplication();
 builder.Services.AddInfrastracture(builder.Configuration);
-builder.Services.AddProblemDetails();
+builder.Services.AddProblemDetails(options =>
+{
+    options.CustomizeProblemDetails = context =>
+    {
+        var httpContext = context.HttpContext;
+        context.ProblemDetails.Instance = $"{httpContext.Request.Method} {httpContext.Request.Path} ";
+        context.ProblemDetails.Extensions.TryAdd("traceId", Activity.Current?.Id ?? httpContext.TraceIdentifier);
+    };
+});
+builder.Services.AddExceptionHandler<ValidationExceptionHandler>();
 builder.Services.AddExceptionHandler<DomainExceptionHandler>();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 const string FrontendCorsPolicy = "Frontend";
 builder.Services.AddCors(options =>
 {
@@ -24,7 +47,7 @@ builder.Services.AddCors(options =>
         policy.WithOrigins("http://localhost:5173")
               .AllowAnyHeader()
               .AllowAnyMethod()
-              .WithExposedHeaders("Server-Timing", "X-Cache","Retry-After"));
+              .WithExposedHeaders("Server-Timing", "X-Cache", "Retry-After"));
 });
 var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -45,9 +68,11 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         });
 builder.Services.AddAuthorization();
 var app = builder.Build();
+app.UseExceptionHandler();
+app.UseStatusCodePages();
 app.UseMiddleware<RequestTimingMiddleware>();
 app.UseMiddleware<CacheStatusMiddleware>();
-app.UseExceptionHandler();
+
 app.UseCors("Frontend");
 
 // Configure the HTTP request pipeline.

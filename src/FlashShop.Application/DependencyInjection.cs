@@ -1,11 +1,13 @@
-﻿using FlashShop.Application.Common.Caching; 
+﻿using FlashShop.Application.Common.Caching;
+using FlashShop.Application.Common.Validations;
+using FluentValidation;
+using MediatR;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using System;
 using System.Collections.Generic;
 using System.Runtime;
 using System.Text;
-using MediatR;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace FlashShop.Application
 {
     public static class DependencyInjection
@@ -14,12 +16,13 @@ namespace FlashShop.Application
         {
             services.AddMediatR(cfg =>
             {
+                cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
                 cfg.RegisterServicesFromAssembly(typeof(DependencyInjection).Assembly);
                 cfg.AddOpenBehavior(typeof(CachingBehavior<,>));
                 cfg.AddOpenBehavior(typeof(CacheInvalidationBehavior<,>));
 
-            }); 
-             
+            });
+            services.AddValidatorsFromAssembly(typeof(DependencyInjection).Assembly, includeInternalTypes: true);
             services.AddScoped<CacheContext>();
             services.TryAddSingleton(TimeProvider.System); 
             return services;

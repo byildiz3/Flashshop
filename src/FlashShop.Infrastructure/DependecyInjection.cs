@@ -97,6 +97,7 @@ namespace FlashShop.Infrastructure
                     cfg.UseMessageRetry(r =>
                     {
                         r.Intervals(TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(500), TimeSpan.FromSeconds(1));
+                        r.Ignore<FluentValidation.ValidationException>();
                         r.Ignore<DomainException>();
                     });
                     cfg.ConfigureEndpoints(context);
