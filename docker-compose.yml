@@ -1,6 +1,38 @@
 name: flashshop
 
 services:
+  api:
+    build:
+      context: .                                 
+      dockerfile: src/FlashShop.Api/Dockerfile
+    image: flashshop-api
+    container_name: flashshop-api
+    profiles: ["app"]                            
+    ports:
+      - "8080:8080"                             
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development 
+      Database__MigrateOnStartup: "true"
+      ConnectionStrings__Postgres: "Host=postgres;Port=5432;Database=flashshop;Username=flashshop;Password=flashshop123"
+      ConnectionStrings__Redis: "redis:6379"
+      RabbitMq__Host: rabbitmq
+      OpenTelemetry__OtlpEndpoint: "http://jaeger:4317"
+      Serilog__WriteTo__1__Args__serverUrl: "http://seq:80"
+      Jwt__SecretKey: ${JWT_SECRET}
+      MEDIATR_LICENSE_KEY: ${MEDIATR_LICENSE_KEY}
+
+    depends_on:
+      postgres:
+        condition: service_healthy              
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      seq:
+        condition: service_started               
+      jaeger:
+        condition: service_started
+
   postgres:
     image: postgres:17
     container_name: flashshop-postgres
@@ -58,16 +90,34 @@ services:
       - rabbitmq-data:/var/lib/rabbitmq
     healthcheck:
       test: ["CMD","rabbitmq-diagnostics","-q","ping"]
-      interval: 10s
-      timeout: 5s
+      interval: 15s
+      timeout: 30s
       retries: 5
     
+  seq:
+    image: datalust/seq:latest
+    container_name: flashshop-seq
+    environment:
+      ACCEPT_EULA: "Y"
+      SEQ_FIRSTRUN_NOAUTHENTICATION: "true"
+    ports:
+     - "5341:80"
+    volumes:
+    - seq-data:/data
+  
+  jaeger:
+     image: jaegertracing/jaeger:latest
+     container_name: flashshop-jaeger
+     ports:
+      - "16686:16686"
+      - "4317:4317" 
 
-
+      
 
 volumes:
     postgres-data:
     redis-data:
     redisinsight-data:
     rabbitmq-data:
+    seq-data:
  

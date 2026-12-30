@@ -1,4 +1,5 @@
-﻿using FlashShop.Application.Common.Interfaces;
+﻿using FlashShop.Application.Common.Diagnostics;
+using FlashShop.Application.Common.Interfaces;
 using FlashShop.Application.Common.Results;
 using FlashShop.Application.FlashSales.GetFlashSale;
 using FlashShop.Contracts.Orders;
@@ -25,15 +26,22 @@ namespace FlashShop.Application.FlashSales.Purchase
             if (!FlashSale.IsWithinWindow(sale.StartsAt, sale.EndsAt, now))
                 return Result<PurchaseResult>.Failure(FlashSaleErrors.NotActive);
 
-            var reservation = await stockStore.TryReserveAsync(request.SaleId, request.UserId);
-
+            ReservationStatus reservation;
+            using (var activity = FlashShopDiagnostics.ActivitySource.StartActivity("FlashSale.ReserveTicket"))
+            {
+                activity?.SetTag("flashshop.flash_sale.id", request.SaleId);
+                reservation = await stockStore.TryReserveAsync(request.SaleId, request.UserId);
+                activity?.SetTag("flashshop.reservation.status", reservation.ToString());
+            }
             switch (reservation)
             { 
                 case ReservationStatus.SoldOut:
                     return Result<PurchaseResult>.Failure(FlashSaleErrors.SoldOut);
-                case ReservationStatus.AlreadyBought:
-                    var existingOrderId = await FindExistingOrderIdAsync(request.SaleId, request.UserId, cancellationToken);
+
+                case ReservationStatus.AlreadyBought:                    
+                    var existingOrderId = await FindExistingOrderIdAsync(request.SaleId, request.UserId, cancellationToken);                    
                     return existingOrderId == null ? Result<PurchaseResult>.Failure(FlashSaleErrors.OrderProcessing) : Result<PurchaseResult>.Success(new PurchaseResult(existingOrderId.Value, IsNew: false));
+
                 case ReservationStatus.NotLoaded:
                     return Result<PurchaseResult>.Failure(FlashSaleErrors.Unavailable); 
             }

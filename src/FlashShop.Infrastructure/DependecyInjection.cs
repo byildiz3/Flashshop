@@ -5,6 +5,7 @@ using FlashShop.Infrastructure.BackgroundJobs;
 using FlashShop.Infrastructure.Caching;
 using FlashShop.Infrastructure.Carts;
 using FlashShop.Infrastructure.FlashSales;
+using FlashShop.Infrastructure.HealthChecks;
 using FlashShop.Infrastructure.Locking;
 using FlashShop.Infrastructure.Messaging;
 using FlashShop.Infrastructure.Messaging.Consumers;
@@ -17,6 +18,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using StackExchange.Redis;
@@ -111,8 +113,17 @@ namespace FlashShop.Infrastructure
                     e.PrefetchCount = configuration.GetValue("SlowWork:PrefetchCount", 1);
 
                 });
-
+                x.ConfigureHealthCheckOptions(options =>
+                {
+                    options.Name = "masstransit";
+                    options.MinimalFailureStatus = HealthStatus.Degraded;
+                });
             });
+
+            services.AddHealthChecks()
+                    .AddDbContextCheck<AppDbContext>(name: "postgres", tags: ["ready"])
+                    .AddRedis(serviceProvider => serviceProvider.GetRequiredService<IConnectionMultiplexer>(), name: "redis", failureStatus: HealthStatus.Degraded, tags: ["ready"])
+                    .AddCheck<OutboxBacklogHealthCheck>(name: "outbox", failureStatus: HealthStatus.Degraded, tags: ["ready"]);
 
             return services;
         }
