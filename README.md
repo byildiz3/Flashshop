@@ -1,4 +1,5 @@
 # ⚡ FlashShop
+[![CI](https://github.com/byildiz3/Flashshop/actions/workflows/ci.yml/badge.svg)](https://github.com/byildiz3/Flashshop/actions/workflows/ci.yml)
 
 A high-traffic e-commerce / flash-sale backend built to explore how **Redis**, **PostgreSQL** and a **Clean Architecture** .NET API behave under real concurrency, with every optimization **measured** using load tests.
 
